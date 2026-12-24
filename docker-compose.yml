@@ -1,0 +1,20 @@
+services:
+  game:
+    build: .
+    image: the-night-that-stayed
+    container_name: the-night-that-stayed
+    restart: unless-stopped
+    networks:
+      - webproxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=webproxy
+      - traefik.http.routers.the-night-that-stayed.rule=Host(`${GAME_HOST:-thenight.mfyll.no}`)
+      - traefik.http.routers.the-night-that-stayed.entrypoints=${TRAEFIK_ENTRYPOINT:-websecure}
+      - traefik.http.routers.the-night-that-stayed.tls=${TRAEFIK_TLS:-true}
+      - traefik.http.routers.the-night-that-stayed.tls.certresolver=${TRAEFIK_CERTRESOLVER:-}
+      - traefik.http.services.the-night-that-stayed.loadbalancer.server.port=80
+
+networks:
+  webproxy:
+    external: true

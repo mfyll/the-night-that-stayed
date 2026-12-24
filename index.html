@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Night That Stayed</title>
+<meta name="claude:search" content="A 3D story-driven action adventure game played in the browser. Liv, a lamplighter's granddaughter, relights the lamps of a snowbound fjord village during a midwinter night that will not end, fighting shadows and meeting creatures from Norwegian folklore. Low-poly snowy look with real lantern light, original music, levels, perks, bosses and several endings. Similar to a small Zelda-style action RPG.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;500;600&family=Grenze:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" aria-label="Game view"></canvas>
+<canvas id="o" aria-hidden="true"></canvas>
+<div id="hud" hidden>
+  <div id="vit">
+    <div class="bar hp"><i id="hpg"></i><b id="hpb"></b><span id="hpt"></span></div>
+    <div class="bar gl"><b id="glb"></b></div>
+    <div class="row"><span id="lvl"></span><span class="xp"><b id="xpb"></b></span></div>
+    <div class="row purse"><span id="glims"></span><span id="iron"></span></div>
+  </div>
+  <div id="nav"><canvas id="mini" width="300" height="300"></canvas><p id="goal"></p></div>
+  <div id="arts"></div>
+  <div id="boss" hidden><p id="bname"></p><div class="bar"><i id="bbg"></i><b id="bbb"></b></div></div>
+</div>
+<div id="prompt" hidden></div>
+<div id="bark" hidden></div>
+<div id="hintbox" hidden></div>
+<div id="toasts" role="status"></div>
+<div id="banner" aria-live="polite"><h2></h2><p></p></div>
+<div id="echo"></div>
+<div id="saved" role="status"></div>
+<div id="touch">
+  <div id="stick"><i></i></div>
+  <button data-a="attack" class="b1" aria-label="Attack"></button><button data-a="dodge" class="b2" aria-label="Dodge"></button><button data-a="use" class="b3" aria-label="Interact"></button><button data-a="pause" class="b4" aria-label="Pause"></button>
+</div>
+<div id="talk" hidden><div class="knit"></div><h3></h3><p></p><div class="opts"></div><span class="more" aria-hidden="true"></span></div>
+<div id="fade"></div>
+<div id="card" hidden><p></p><small></small></div>
+<div id="panel" hidden></div>
+<div id="title"><div class="lock"><h1>The Night That Stayed</h1><p>A winter tale</p><div class="menu"></div><small id="tfoot"></small></div></div>
+<div id="load">Trimming the wick</div>
+<script src="js/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/models.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/story.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

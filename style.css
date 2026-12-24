@@ -1,10 +1,10 @@
 :root{color-scheme:dark;--ink:#f4ead6;--dim:#a9b4d6;--night:#0a1230;--deep:#060b1f;--wool:#b32a2a;--woold:#7d1a22;--flame:#ffb14d;--cream:#f3e6cc;--f:'Grenze',Georgia,serif;--t:'Grenze Gotisch','Grenze',Georgia,serif}
-*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;margin:0;min-width:0;touch-action:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#04071a;color:var(--ink);font:18px/1.4 var(--f);user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 [hidden]{display:none!important}
 canvas#c,canvas#o{position:fixed;inset:0;width:100%;height:100%;display:block}
 canvas#o,#hud,#toasts,#banner,#echo,#fade,#bark,#prompt,#hintbox{pointer-events:none}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:none}
 #hud{position:fixed;inset:0;padding:18px 20px;transition:opacity .4s}
 #hud.dim{opacity:0}
 #vit{position:absolute;left:20px;top:18px;width:min(270px,42vw)}
@@ -48,7 +48,7 @@ kbd{display:inline-block;font:600 15px/22px var(--f);min-width:24px;text-align:c
 .btn[disabled]{opacity:.45;pointer-events:none}
 .more{position:absolute;right:20px;bottom:16px;width:0;border:8px solid #0000;border-top:10px solid var(--flame);border-bottom:0;animation:bob .8s infinite alternate;opacity:0}.more.on{opacity:1}@keyframes bob{to{transform:translateY(5px)}}
 #card{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:30px;cursor:pointer;gap:28px}#card p{font-size:clamp(23px,3.6vw,33px);line-height:1.36;max-width:26em;animation:slow 1.4s;text-wrap:balance}#card small{color:var(--dim);font-size:16px}@keyframes slow{from{opacity:0}}
-#panel{position:fixed;inset:0;background:#04071ab8;display:grid;place-items:center;padding:16px;overflow:auto;touch-action:pan-y}
+#panel *,#panel{touch-action:pan-y}.set input{touch-action:none!important}#panel{position:fixed;inset:0;background:#04071ab8;display:grid;place-items:center;padding:16px;overflow:auto;touch-action:pan-y}
 .sheet{position:relative;width:min(560px,100%);background:#0b1435;border-radius:12px;padding:40px 28px 26px;overflow:hidden;box-shadow:0 0 0 2px #f3e6cc66,0 20px 70px #000}
 .sheet.wide{width:min(880px,100%)}.sheet h2{font:500 38px/1.05 var(--t);margin-bottom:6px}.sheet>p{color:#cdd6f3;margin-bottom:16px}.sheet .list{display:flex;flex-direction:column;gap:9px}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.cards button{background:#1a2654;border-radius:9px;padding:20px 16px;text-align:left;min-height:150px;display:flex;flex-direction:column;gap:7px;line-height:1.25}.cards button:hover,.cards button:focus{background:var(--wool);outline:2px solid var(--cream)}.cards b{font:500 25px/1.05 var(--t)}.cards small{margin-top:auto;color:#cdd6f3;font-size:15px}
@@ -63,9 +63,13 @@ kbd{display:inline-block;font:600 15px/22px var(--f);min-width:24px;text-align:c
 .talking #hintbox,.menu #hintbox{display:none}
 .touch #touch{display:block}.touch #touch>*{position:fixed;touch-action:none}
 #stick{left:0;bottom:0;width:46vw;height:62vh}#stick i{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;background:radial-gradient(#f3e6cc66 0 34%,#f3e6cc1f 36%);left:96px;bottom:-16px}
-#touch button{border-radius:50%;background:#0a1230b0;box-shadow:0 0 0 2px #f3e6cc66;display:grid;place-items:center}#touch button svg{width:52%;height:52%}#touch button:active{background:var(--wool)}
+#touch button{border-radius:50%;background:#0a1230b0;box-shadow:0 0 0 2px #f3e6cc66;display:grid;place-items:center}#touch button svg{width:52%;height:52%}#touch button:active{background:var(--wool)}#touch .b3 svg{width:62%;height:62%}#touch .b3{transition:opacity .2s,box-shadow .2s,transform .2s;opacity:.55}#touch .b3.near{opacity:1;background:#3a2a4ee0;box-shadow:0 0 0 3px var(--flame),0 0 22px #ffb14d99;transform:scale(1.12)}#touch .b3.near:active{background:var(--wool)}
 .b1{right:26px;bottom:30px;width:86px;height:86px}.b2{right:122px;bottom:22px;width:62px;height:62px}.b3{right:28px;bottom:128px;width:62px;height:62px}.b4{right:10px;top:10px;width:44px;height:44px}
 .touch #arts{left:auto;right:104px;bottom:100px;transform:none;flex-wrap:wrap;width:122px;gap:12px}.touch #arts em{display:none}.touch #nav{right:62px;top:12px}.touch #mini{width:84px;height:84px}.touch #boss{bottom:auto;top:78px;width:44vw}.touch .art{width:50px;height:50px}.touch.talking #touch,.touch.menu #touch{display:none}
+.wait button{pointer-events:none}.opts.wait button{opacity:.6}.opts button{transition:opacity .2s}
+.grow{animation:rise .45s cubic-bezier(.2,.9,.3,1.1) both}.grow .cards button{animation:deal .5s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(.15s + var(--i)*.17s)}@keyframes rise{from{opacity:0;transform:translateY(26px) scale(.96)}}@keyframes deal{from{opacity:0;transform:translateY(34px) rotate(-3deg)}}
+.cards button[aria-pressed=true]{background:var(--wool);outline:3px solid var(--flame);box-shadow:0 0 26px #ffb14d66}.menu .btn.take{margin-top:14px;width:100%;text-align:center;background:var(--flame);color:#2a1a14;font-weight:600}.menu .btn.take[disabled]{background:#1a2654;color:var(--ink)}
+.growing #touch,.growing #arts,.growing #prompt,.growing #hintbox{opacity:0!important;pointer-events:none!important}
 @media(max-width:720px){#goal{font-size:15px}#vit{left:12px;top:12px}#nav{right:12px;top:12px}#mini{width:88px;height:88px}.cards{grid-template-columns:minmax(0,1fr)}.cards button{min-height:0;padding:13px 16px}.jr{grid-template-columns:minmax(0,1fr)}#talk{padding:26px 18px 16px;bottom:12px}#talk p{font-size:19px}.set{grid-template-columns:minmax(0,1fr);gap:4px}.sheet{padding:34px 18px 20px}#title{align-items:flex-end;background:linear-gradient(0deg,#04071af0,#04071a80 50%,#0000 80%)}}
 @media(max-height:520px){#title h1{font-size:46px}#title p{margin:4px 0 10px;font-size:18px}.menu{flex-direction:row;flex-wrap:wrap;max-width:none}.menu .btn{width:auto}#talk p{font-size:18px;min-height:0}#banner{top:16%}}
-@media(prefers-reduced-motion:reduce){.more,#toasts div,#card p{animation:none}}
+@media(prefers-reduced-motion:reduce){.more,#toasts div,#card p,.grow,.grow .cards button{animation:none}}

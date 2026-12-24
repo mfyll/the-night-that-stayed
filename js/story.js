@@ -55,7 +55,7 @@ Zones.village.build = W => {
   W.lamp('sq1', 8, 7); W.lamp('sq2', -8, 6.5); W.lamp('pier', 3.5, 29.5); W.lamp('hill', 11, -26); W.lamp('smith', 21, 9);
   const G1 = (id, k, x, z, gx, gz, a, need) => { const g = W.gate(id, gx, gz, a, 7, !!S.lamps['village:' + id]); const L = W.lamp(id, x, z, { on: () => { g.open(); G.ui.toast('The thorns let go of the road.'); } }), u = W.use.at(-1), f0 = u.fn; u.fn = () => { if (!need()) { G.audio.sfx('deny'); G.ui.toast(id === 'west' ? 'Better to talk to Berit first.' : 'The flame shrinks from these thorns. The lantern needs another ember.'); return; } f0(); }; };
   G1('west', 1, -43, -8.5, -46.5, -6, Math.PI / 2, () => S.f.berit); G1('east', 2, 45, -7, 47.8, -4, Math.PI / 2, () => S.f.ember1); G1('north', 3, -6.8, -43.5, -10, -45.5, 0, () => S.f.siege);
-  W.exit(-50.5, -6, 3, 'forest', 'village', 'Whisperwood'); W.exit(51.5, -4, 3, 'lake', 'village', 'The Drowned Tarn'); W.exit(-10, -48, 3, 'mountain', 'village', "The Jutul's Hall");
+  W.exit(-50.5, -6, 3, 'forest', 'village', 'Whisperwood', () => W.gates.west.b.off); W.exit(51.5, -4, 3, 'lake', 'village', 'The Drowned Tarn', () => W.gates.east.b.off); W.exit(-10, -48, 3, 'mountain', 'village', "The Jutul's Hall", () => W.gates.north.b.off);
   W.sign(-41, -3, .2, 'West: Whisperwood. Someone has added, in chalk: it used to be louder.'); W.sign(6, 27, 0, 'Harbour closed until further notice. The notice is dated forty days ago.'); W.chest('hill', 20.5, -29, -.4, { iron: 1, glims: 18 });
   if (!S.letters[1]) W.letter(1, -24.6, 2.6);
   if (S.f.ember2 && !S.f.siege) W.trigger(4, 3, 27, () => siege(W));

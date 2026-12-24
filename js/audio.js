@@ -8,7 +8,7 @@ const CH = { '': [0, 4, 7], m: [0, 3, 7], sus: [0, 5, 7], maj7: [0, 4, 7, 11], m
 const chord = s => { const m = /^([A-G][#b]?)(.*)$/.exec(s); const r = NOTE[m[1][0]] + (m[1][1] === '#' ? 1 : m[1][1] === 'b' ? -1 : 0); return { r, n: CH[m[2]] }; };
 
 A.start = () => {
-  if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
+  if (A.ctx) return A.wake();
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; let x; try { x = A.ctx = new AC(); } catch (e) { return; }
   const g = (v, to) => { const n = x.createGain(); n.gain.value = v; n.connect(to); return n; };
   const cmp = x.createDynamicsCompressor(); cmp.threshold.value = -14; cmp.ratio.value = 4; cmp.release.value = .2; cmp.connect(x.destination); A.out = g(.9, cmp); A.mus = g(G.opt.music, A.out); A.fxb = g(G.opt.sfx, A.out);
@@ -17,10 +17,23 @@ A.start = () => {
   const nb = A.noise = x.createBuffer(1, x.sampleRate * 2, x.sampleRate), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
   // wind bed
   const w = x.createBufferSource(); w.buffer = nb; w.loop = true; const f = x.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .7; A.wind = g(0, A.fxb); w.connect(f); f.connect(A.wind); w.start(); const l = x.createOscillator(), lg = x.createGain(); l.frequency.value = .11; lg.gain.value = 190; l.connect(lg); lg.connect(f.frequency); l.start();
-  setInterval(A.sched, 60); if (A.want) { const w = A.want; A.want = null; A.play(w); }
+  A.tm ||= setInterval(A.sched, 60); if (A.want) { const w = A.want; A.want = null; A.play(w); }
 };
 A.vols = () => { if (!A.ctx) return; A.mus.gain.setTargetAtTime(G.opt.music, A.ctx.currentTime, .1); A.fxb.gain.setTargetAtTime(G.opt.sfx, A.ctx.currentTime, .1); };
-document.addEventListener('visibilitychange', () => { if (!A.ctx) return; document.hidden ? A.ctx.suspend() : A.ctx.resume(); });
+// Phones pause sound when the page goes away, and only give it back during a tap. A context can come
+// back "suspended", "interrupted", or claim to run while its clock stands still; the last two may need a new one.
+A.wake = () => {
+  const x = A.ctx, now = performance.now(); if (!A.away) { if (x.state !== 'running') x.resume?.().catch?.(() => { }); if (x.state === 'running') return; A.away = { t: now, at: x.currentTime, tries: 0 }; return; }
+  const w = A.away, ran = x.currentTime - w.at; if (x.state === 'running' && ran > .02) { A.away = null; return; }
+  if (now - w.t < 350) { x.resume?.().catch?.(() => { }); return; }
+  if (w.tries++ < 1 && x.state !== 'running') { w.t = now; w.at = x.currentTime; x.resume?.().catch?.(() => { }); return; }
+  A.renew();
+};
+A.renew = () => { const c = A.cur, old = A.ctx; A.ctx = null; A.cur = null; A.away = null; A.want = null; for (const k in lastS) delete lastS[k]; try { old.close(); } catch (e) { } A.start(); if (A.ctx && c) { A.play(c.name, c.arg); } if (A.ctx) G.musicFor?.(); };
+const gone = () => { if (A.ctx) try { A.ctx.suspend()?.catch?.(() => { }); } catch (e) { } }, back = () => { if (!A.ctx) return; A.away = { t: performance.now(), at: A.ctx.currentTime, tries: 0 }; try { A.ctx.resume()?.catch?.(() => { }); } catch (e) { } };
+document.addEventListener('visibilitychange', () => document.hidden ? gone() : back()); addEventListener('pagehide', gone); addEventListener('pageshow', e => { if (e.persisted) back(); });
+// touchend, pointerup and click count as a tap on every phone; pointerdown does not on iPhone
+for (const t of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(t, () => A.start(), { capture: true, passive: true });
 
 // ---------- instruments: (time, midi, seconds, velocity, output) ----------
 const env = (g, t, a, peak, d, sus, end, r) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.setTargetAtTime(peak * sus, t + a, d); g.gain.setTargetAtTime(0.0001, end, r); };
@@ -75,7 +88,7 @@ const Songs = {
 A.play = (name, arg) => {
   const id = name + (arg || ''); if (!A.ctx) { A.want = name; return; } if (A.cur?.id === id) return; const t = A.ctx.currentTime;
   if (A.cur) { const c = A.cur; c.g.gain.setTargetAtTime(0, t, .5); c.dead = true; setTimeout(() => { c.g.disconnect(); c.w.disconnect(); }, 4000); } if (!name) { A.cur = null; return; }
-  const s = Songs[name](arg), g = A.ctx.createGain(), w = A.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.75 * s.v, t + .3, .6); w.gain.value = s.wet; g.connect(A.mus); g.connect(w); w.connect(A.rv); A.cur = { id, s, g, w, t0: t + .5, i: 0, loop: 0 };
+  const s = Songs[name](arg), g = A.ctx.createGain(), w = A.ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(.75 * s.v, t + .3, .6); w.gain.value = s.wet; g.connect(A.mus); g.connect(w); w.connect(A.rv); A.cur = { id, name, arg, s, g, w, t0: t + .5, i: 0, loop: 0 };
 };
 A.sched = () => { const c = A.cur; if (!c || A.ctx.state !== 'running') return; const now = A.ctx.currentTime, sp = 60 / c.s.bpm; if (now - c.t0 > c.s.len * sp * (c.loop + 1) + 5) { c.t0 = now - c.loop * c.s.len * sp; c.i = 0; } for (let n = 0; n < 60; n++) { const e = c.s.ev[c.i], t = c.t0 + (c.loop * c.s.len + e[0]) * sp; if (t > now + .28) break; if (t > now - .05 && A.lv >= e[5] && A.lv <= e[6]) In[e[1]](Math.max(now, t + Math.random() * .008), e[2], e[3] * sp, e[4] * (.92 + Math.random() * .16), c.g); if (++c.i >= c.s.ev.length) { c.i = 0; c.loop++; } } };
 
@@ -89,7 +102,7 @@ const Sf = {
   hurt: () => { sw('sawtooth', 320, 110, .22, .22, { lp: 1200 }); ns('lowpass', 1200, 200, .2, .5); }, dodge: () => ns('bandpass', 300, 1400, .2, .3, { q: .8 }), step: () => ns('lowpass', 900 + rand(500), 300, .06, .1), stepice: () => ns('bandpass', 2600 + rand(900), 1500, .04, .05, { q: 3 }), stepstone: () => ns('bandpass', 600 + rand(300), 300, .05, .16, { q: 2 }),
   kindle: () => { ns('bandpass', 300, 1800, .5, .24, { wet: 1 }); pl([62, 69, 74, 81], 'box', .6, .08, { at: .12 }); }, bolt: () => { ns('bandpass', 900, 300, .3, .4, { wet: 1 }); sw('sawtooth', 700, 180, .25, .14, { lp: 1800 }); }, lull: () => pl([74, 77, 81, 81, 79], 'box', .8, .16), flare: () => { ns('lowpass', 300, 5000, .7, .32, { a: .3, wet: 1 }); sw('sine', 90, 40, 1, .3, { at: .3 }); pl([62, 66, 69, 74, 78, 81], 'bell', .35, .03, { at: .28 }); },
   gem: () => pl([86 + (rand(4) | 0) * 2], 'box', .25, 0), chest: () => { ns('lowpass', 500, 200, .2, .4); pl([62, 66, 69, 74, 78], 'harp', .7, .09, { at: .15 }); }, page: () => { ns('highpass', 2500, 5000, .18, .2); ns('highpass', 3500, 2500, .15, .14, { at: .14 }); }, goat: () => { for (let i = 0; i < 5; i++) sw('sawtooth', 520, 430, .08, .18, { at: i * .085, lp: 1500 }); },
-  level: () => { pl([62, 66, 69, 74, 78, 81, 86], 'harp', .8, .07); pl([62, 69, 78], 'bell', .3, 0, { at: .5 }); }, heal: () => { pl([69, 73, 76, 81], 'box', .5, .07); }, deny: () => sw('square', 160, 120, .16, .1, { lp: 700 }), ui: () => pl([81], 'box', .22, 0), ok: () => pl([74, 81], 'box', .35, .06),
+  level: () => { pl([62, 66, 69, 74, 78, 81, 86], 'harp', .8, .07); pl([62, 69, 78], 'bell', .3, 0, { at: .5 }); }, power: () => { sw('sine', 110, 440, 1.25, .16, { a: .9, wet: 1 }); ns('bandpass', 300, 4200, 1.2, .16, { a: .95, wet: 1 }); pl([50, 57, 62, 66, 69, 74, 78, 81, 86, 90], 'harp', .7, .115); pl([74, 78, 81, 86], 'bell', .34, 0, { at: 1.22 }); }, card: () => pl([74 + pick([0, 4, 7])], 'box', .35, 0), chime: () => pl([69, 74, 78, 86], 'bell', .3, .07), heal: () => { pl([69, 73, 76, 81], 'box', .5, .07); }, deny: () => sw('square', 160, 120, .16, .1, { lp: 700 }), ui: () => pl([81], 'box', .22, 0), ok: () => pl([74, 81], 'box', .35, .06),
   gate: () => { sw('sawtooth', 90, 40, 1.4, .25, { lp: 500, wet: 1 }); ns('bandpass', 1400, 300, 1.2, .3, { wet: 1 }); }, shatter: () => { ns('highpass', 1800, 6000, .5, .25, { wet: 1 }); for (let i = 0; i < 7; i++) sw('triangle', 1500 + rand(2500), 900, .3, .07, { at: i * .035, wet: 1 }); }, slam: () => { sw('sine', 130, 30, .6, .5); ns('lowpass', 1400, 90, .5, .4, { wet: 1 }); }, freeze: () => { sw('sine', 1800, 700, .3, .12, { wet: 1 }); ns('highpass', 4000, 2000, .2, .14); },
   charge: () => sw('sawtooth', 70, 190, .6, .2, { lp: 700 }), poof: () => { ns('bandpass', 700, 150, .4, .45, { wet: 1 }); sw('sine', 420, 60, .35, .25); }, alert: () => { sw('triangle', 500, 900, .12, .16); }, growl: () => { const q = sw('sawtooth', 110, 60, .5, .25, { lp: 600 }); q.detune.setValueAtTime(0, 0); }, roar: () => { for (const f of [70, 94, 141]) sw('sawtooth', f * 1.4, f * .6, 1.5, .16, { lp: 900, a: .12, wet: 1 }); ns('bandpass', 500, 180, 1.4, .28, { a: .1, wet: 1 }); }, cry: () => { for (const [f, d] of [[620, 0], [655, .04]]) sw('sine', f, f * .55, 1.8, .16, { a: .3, wet: 1, at: d }); }, moo: () => { for (const f of [196, 294, 390]) sw('sawtooth', f, f * 1.35, 1.3, .13, { a: .25, lp: 1300, wet: 1 }); },
   portal: () => { ns('bandpass', 250, 2600, .8, .2, { a: .25, wet: 1 }); pl([62, 69, 74, 81, 86, 93], 'box', .7, .07); }, portal2: () => { ns('bandpass', 2200, 300, .7, .12, { wet: 1 }); pl([86, 81, 74], 'box', .5, .1); },
